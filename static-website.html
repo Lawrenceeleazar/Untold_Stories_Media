@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Untold Stories Media — information and perspectives on lifestyle, education, business, health and more.">
+<title>Untold Stories Media | Stories that inform. Ideas that inspire.</title>
+<style>
+:root{--navy:#101d35;--navy2:#1b2c4a;--gold:#d9ad54;--paper:#f4f5f7;--ink:#182235;--muted:#687386;--line:#e3e7ed;--white:#fff}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,Arial,sans-serif;line-height:1.55}
+a{color:inherit;text-decoration:none}button,input,textarea,select{font:inherit}
+.topline{background:var(--navy);color:#dce3ef;font-size:12px;padding:8px 5%;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.head{max-width:1180px;margin:auto;padding:17px 22px;display:flex;align-items:center;justify-content:space-between;gap:22px}
+.brand{display:flex;align-items:center;gap:12px;min-width:240px}.mark{width:48px;height:48px;border-radius:8px;background:var(--gold);display:grid;place-items:center;color:var(--navy);font-weight:900;font-size:13px;letter-spacing:-1px}
+.brand strong{display:block;font-family:Georgia,serif;font-size:20px;letter-spacing:.4px;color:var(--navy)}.brand small{display:block;color:#9b772e;font-size:10px;font-weight:800;letter-spacing:2px}
+nav{display:flex;align-items:center;gap:22px;font-size:13px;font-weight:700;color:#344057}nav a:hover{color:#a47a2c}
+.menu{display:none;border:0;background:var(--navy);color:#fff;padding:9px 12px;border-radius:6px}
+.wrap{max-width:1180px;margin:auto;padding:0 22px}
+.hero{background:var(--navy);color:#fff;padding:48px 0 42px;overflow:hidden}
+.hero-grid{display:grid;grid-template-columns:1.25fr .75fr;gap:32px;align-items:center}
+.kicker{color:var(--gold);font-size:11px;font-weight:900;letter-spacing:2px;text-transform:uppercase}
+h1{font-family:Georgia,serif;font-size:clamp(38px,5vw,64px);line-height:1.04;letter-spacing:-1.5px;margin:14px 0}
+.hero p{max-width:590px;color:#d5dceb;font-size:16px}
+.hero-actions{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}
+.btn{border:0;border-radius:5px;padding:12px 18px;font-weight:800;font-size:13px;cursor:pointer;display:inline-block}
+.btn-gold{background:var(--gold);color:var(--navy)}.btn-outline{border:1px solid #7e8aa0;color:#fff;background:transparent}
+.hero-card{border:1px solid #52617a;border-radius:10px;padding:24px;background:linear-gradient(145deg,#1c3154,#14213a);min-height:230px;display:flex;flex-direction:column;justify-content:space-between}
+.hero-card .big{font-family:Georgia,serif;font-size:34px;line-height:1.1}.hero-card .line{height:3px;width:54px;background:var(--gold);margin:18px 0}
+.ticker{background:var(--gold);color:var(--navy);padding:10px 0;font-size:12px;font-weight:900;letter-spacing:.4px}.ticker .wrap{display:flex;gap:18px;align-items:center}.ticker b{background:var(--navy);color:#fff;padding:4px 8px;border-radius:3px}
+.section{padding:38px 0}.section-head{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:20px}.section-head h2{font-family:Georgia,serif;font-size:30px;color:var(--navy);margin:3px 0}.section-head p{margin:0;color:var(--muted);font-size:13px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.filter{border:1px solid var(--line);background:#fff;color:#465168;padding:8px 13px;border-radius:30px;font-size:12px;font-weight:700;cursor:pointer}.filter.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.story{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;transition:.2s}.story:hover{transform:translateY(-3px);box-shadow:0 10px 24px #17243b12}
+.thumb{height:175px;background:linear-gradient(135deg,#dce3eb,#aebbd0);display:flex;align-items:end;padding:14px;color:#25334b;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.thumb.gold{background:linear-gradient(135deg,#eadbb9,#c9a35b)}.thumb.blue{background:linear-gradient(135deg,#b8c7dc,#617a9e);color:#fff}.thumb.dark{background:linear-gradient(135deg,#384d6e,#14213a);color:#fff}
+.story-body{padding:17px}.tag{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;font-weight:900;color:#a47a2c}.story h3{font-family:Georgia,serif;font-size:20px;line-height:1.2;margin:8px 0;color:var(--navy)}.story p{font-size:13px;color:var(--muted);margin:0 0 14px}.meta{font-size:11px;color:#8993a3;display:flex;justify-content:space-between;gap:8px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center}.feature-panel{background:#e8edf4;border-radius:10px;padding:28px;min-height:245px}.feature-panel h3{font-family:Georgia,serif;font-size:29px;line-height:1.15;color:var(--navy);margin:10px 0}.feature-panel p{color:#596579;font-size:14px}
+.newsletter{background:var(--navy2);color:#fff;border-radius:10px;padding:28px;display:flex;justify-content:space-between;align-items:center;gap:22px}.newsletter h3{font-family:Georgia,serif;font-size:25px;margin:0}.newsletter p{font-size:13px;color:#d4dce8;margin:5px 0 0}.subscribe{display:flex;gap:8px;min-width:310px}.subscribe input{min-width:0;flex:1;padding:11px;border:0;border-radius:4px}
+footer{background:#0b1528;color:#cbd3df;margin-top:40px;padding:36px 0 18px}.footgrid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:30px}.footgrid h4{color:#fff;margin:0 0 10px}.footgrid p,.footgrid a{font-size:12px;color:#aeb9ca}.footgrid a{display:block;margin:7px 0}.copyright{border-top:1px solid #29354a;margin-top:25px;padding-top:15px;font-size:11px;color:#8290a5}
+.modal{display:none;position:fixed;inset:0;background:#071224c9;z-index:50;padding:20px;overflow:auto}.modal.open{display:grid;place-items:center}.modalbox{background:#fff;border-radius:10px;max-width:720px;width:100%;padding:28px;position:relative}.close{position:absolute;right:15px;top:12px;border:0;background:#edf0f4;border-radius:50%;width:32px;height:32px;cursor:pointer}.modalbox h2{font-family:Georgia,serif;color:var(--navy);font-size:32px;line-height:1.1}.modalbox p{color:#566276}.searchbar{display:flex;gap:8px;margin:15px 0}.searchbar input{flex:1;min-width:0;border:1px solid var(--line);padding:11px;border-radius:5px}
+.notice{font-size:11px;color:#8a6a2c;background:#fff7e6;padding:10px 12px;border-radius:5px;margin-top:18px}
+@media(max-width:800px){nav{display:none;position:absolute;top:76px;left:0;right:0;background:#fff;padding:18px 22px;border-bottom:1px solid var(--line);flex-direction:column;align-items:flex-start}.menu{display:block}nav.show{display:flex}.hero-grid,.split{grid-template-columns:1fr}.hero-card{min-height:180px}.grid{grid-template-columns:repeat(2,1fr)}.newsletter{align-items:flex-start;flex-direction:column}.subscribe{width:100%;min-width:0}.footgrid{grid-template-columns:1fr 1fr}.footgrid>div:first-child{grid-column:1/-1}}
+@media(max-width:540px){.topline{padding:7px 16px}.head{padding:12px 16px}.wrap{padding:0 16px}.brand strong{font-size:16px}.brand{min-width:0}.mark{width:42px;height:42px}.hero{padding:36px 0}.grid{grid-template-columns:1fr}.section{padding:29px 0}.section-head{align-items:flex-start;flex-direction:column}.footgrid{grid-template-columns:1fr}.footgrid>div:first-child{grid-column:auto}.hero-card .big{font-size:28px}}
+
+.ad-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:22px}
+.ad-card{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.ad-card .ad-img{height:140px;background:#e8edf4;display:grid;place-items:center;font-size:42px}
+.ad-card .ad-body{padding:16px;flex:1;display:flex;flex-direction:column}
+.ad-card h3{font-family:Georgia,serif;font-size:18px;margin:0 0 4px;color:var(--navy)}
+.ad-card .ad-tag{font-size:11px;color:#a47a2c;font-weight:800;margin-bottom:8px}
+.ad-card p{font-size:13px;color:var(--muted);margin:0 0 12px;flex:1}
+.ad-meta{font-size:12px;color:#536075;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.price-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:22px}
+.price-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px 18px;display:flex;flex-direction:column}
+.price-card.featured{border-color:var(--gold);background:#fffdf7;box-shadow:0 6px 20px rgba(16,29,53,.08)}
+.price-card h4{font-family:Georgia,serif;font-size:18px;margin:0 0 4px;color:var(--navy)}
+.price-card .amount{font-size:26px;font-weight:900;color:var(--navy);margin:8px 0}
+.price-card .amount span{font-size:13px;font-weight:600;color:var(--muted)}
+.price-card ul{margin:10px 0 16px;padding-left:18px;font-size:13px;color:#465168;flex:1}
+.price-card ul li{margin-bottom:5px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-top:22px}
+.step{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px}
+.step b{display:block;font-size:12px;letter-spacing:1px;color:#a47a2c;margin-bottom:6px}
+.step h4{margin:0 0 6px;font-size:15px;color:var(--navy)}
+.step p{margin:0;font-size:13px;color:var(--muted)}
+
+</style>
+</head>
+<body>
+<div class="topline"><span>Digital media · Information · Ideas</span><span>Independent student-focused community journalism</span></div>
+<header><div class="head">
+<a class="brand" href="#" aria-label="SDU Campus Press home"><span class="mark">USM</span><span><strong>UNTOLD STORIES MEDIA</strong><small>STORIES BEYOND THE HEADLINES</small></span></a>
+<button class="menu" id="menuBtn" aria-label="Open navigation">Menu ☰</button>
+<nav id="nav"><a href="#home">HOME</a><a href="#latest">CAMPUS NEWS</a><a href="#events">EVENTS</a><a href="#features">FEATURES</a><a href="#advertise">ADVERTISE</a><a href="#about">ABOUT</a><a href="#contact">CONTACT</a></nav>
+</div></header>
+<main id="home">
+<section class="hero"><div class="wrap hero-grid">
+<div><div class="kicker">Campus journalism · Ozoro, Delta State</div><h1>Stories that inform.<br>Ideas that inspire.<br><span style="color:var(--gold)">Perspectives that matter.</span></h1>
+<p>A platform where you can access diverse information on lifestyle, education, business, health and many other topics.</p>
+<div class="hero-actions"><a class="btn btn-gold" href="#latest">Explore the latest</a><a class="btn btn-outline" href="#about">About the publication</a></div></div>
+<div class="hero-card"><div><div class="kicker">THE CAMPUS NEWSROOM</div><div class="line"></div><div class="big">Every topic has a story worth understanding.</div></div><div style="font-size:11px;color:#c7d0df">LIFESTYLE · EDUCATION · BUSINESS · HEALTH</div></div>
+</div></section>
+<div class="ticker"><div class="wrap"><b>NOTICE</b><span>Welcome to Untold Stories Media — explore information, ideas and perspectives across different areas of life.</span></div></div>
+<section class="section" id="latest"><div class="wrap">
+<div class="section-head"><div><div class="kicker">THE NEWSROOM</div><h2>Latest community stories</h2><p>Explore reports, perspectives and updates from the university community.</p></div></div>
+<div class="searchbar"><input id="searchInput" type="search" placeholder="Search stories or topics..." aria-label="Search stories"><button class="btn btn-gold" id="searchBtn">Search</button></div>
+<div class="filters" id="filters"><button class="filter active" data-cat="All">All stories</button><button class="filter" data-cat="Lifestyle">Lifestyle</button><button class="filter" data-cat="Education">Education</button><button class="filter" data-cat="Business">Business</button><button class="filter" data-cat="Health">Health</button><button class="filter" data-cat="More Topics">More Topics</button></div>
+<div class="grid" id="storyGrid">
+<article class="story" data-cat="Lifestyle" data-title="Everyday lifestyle choices: finding balance in a busy world"><div class="thumb dark">Lifestyle · Demonstration</div><div class="story-body"><div class="tag">Lifestyle</div><h3>Everyday lifestyle choices: finding balance in a busy world</h3><p>A sample lifestyle feature. Replace with original, fact-checked editorial content before launch.</p><div class="meta"><span>Sample article</span><span>3 min read</span></div></div></article>
+<article class="story" data-cat="Education" data-title="Learning beyond the classroom: building useful skills"><div class="thumb gold">Education · Demonstration</div><div class="story-body"><div class="tag">Education</div><h3>Learning beyond the classroom: building useful skills</h3><p>A sample education feature. Replace with original, fact-checked editorial content before launch.</p><div class="meta"><span>Sample article</span><span>2 min read</span></div></div></article>
+<article class="story" data-cat="Business" data-title="Small business ideas and the value of good planning"><div class="thumb">Business · Demonstration</div><div class="story-body"><div class="tag">Business</div><h3>Small business ideas and the value of good planning</h3><p>A sample business feature. Replace with original, fact-checked editorial content before launch.</p><div class="meta"><span>Sample article</span><span>4 min read</span></div></div></article>
+<article class="story" data-cat="Health" data-title="Wellbeing basics: making informed everyday choices"><div class="thumb blue">Health · Demonstration</div><div class="story-body"><div class="tag">Health</div><h3>Wellbeing basics: making informed everyday choices</h3><p>A sample health information feature. Use qualified, trustworthy sources for health-related content.</p><div class="meta"><span>Sample article</span><span>3 min read</span></div></div></article>
+<article class="story" data-cat="More Topics" data-title="Why reliable information matters in everyday decisions"><div class="thumb dark">More Topics · Demonstration</div><div class="story-body"><div class="tag">More Topics</div><h3>Why reliable information matters in everyday decisions</h3><p>A sample commentary. Replace with original, fact-checked editorial content before launch.</p><div class="meta"><span>Sample article</span><span>3 min read</span></div></div></article>
+<article class="story" data-cat="Lifestyle" data-title="Exploring the many ways information shapes our lives"><div class="thumb gold">Lifestyle · Demonstration</div><div class="story-body"><div class="tag">Lifestyle</div><h3>Exploring the many ways information shapes our lives</h3><p>A sample general-interest explainer. Replace with original, fact-checked editorial content before launch.</p><div class="meta"><span>Sample article</span><span>2 min read</span></div></div></article>
+</div><p id="empty" style="display:none;color:var(--muted)">No matching stories. Try another search or category.</p>
+</div></section>
+<section class="section" id="events"><div class="wrap split"><div class="feature-panel"><div class="kicker">CAMPUS NOTICEBOARD</div><h3>Explore information that matters</h3><p>Use this space for timely articles, explainers, practical insights and useful updates across lifestyle, education, business, health and other topics. Cite reliable sources and review information before publishing.</p><a class="btn btn-gold" href="#contact">Send us a notice</a></div><div><div class="kicker">BE PART OF THE STORY</div><h2 style="font:32px Georgia,serif;color:var(--navy);margin:8px 0">Every perspective adds to the conversation.</h2><p style="color:var(--muted);font-size:14px">Untold Stories Media can feature writers, contributors, subject experts and readers. Submissions should be accurate, respectful and supported by reliable sources.</p><ul style="color:#536075;font-size:13px;padding-left:18px"><li>Check facts before sharing information.</li><li>Use trustworthy and up-to-date sources.</li><li>Respect privacy and obtain consent where appropriate.</li><li>Clearly distinguish facts, advice and personal opinion.</li></ul></div></div></section>
+<section class="section" id="features"><div class="wrap"><div class="section-head"><div><div class="kicker">BEYOND THE HEADLINES</div><h2>More than headlines</h2><p>Content spanning everyday interests, learning, work, wellbeing and more.</p></div></div><div class="grid">
+<div class="feature-panel"><div class="kicker">01 · PEOPLE</div><h3>Business</h3><p>Conversations with students, lecturers, alumni and members of the university community.</p></div>
+<div class="feature-panel"><div class="kicker">02 · PERSPECTIVES</div><h3>More Topics & features</h3><p>Thoughtful commentary, student experiences and stories that deserve a closer look.</p></div>
+<div class="feature-panel"><div class="kicker">03 · COMMUNITY</div><h3>Education & opportunities</h3><p>Coverage of community activities, programmes, competitions and opportunities.</p></div>
+</div></div></section>
+<section class="section" id="about"><div class="wrap split"><div><div class="kicker">WHO WE ARE</div><h2 style="font:34px Georgia,serif;color:var(--navy);margin:8px 0">A platform for stories and information.</h2><p style="color:var(--muted);font-size:14px">Untold Stories Media is a proposed digital media platform sharing useful, engaging and responsible information across lifestyle, education, business, health and other areas of everyday interest.</p><p style="color:var(--muted);font-size:14px">The publication is not an official university channel. University announcements and other claims will be attributed to their sources and checked before publication.</p></div><div class="feature-panel"><div class="kicker">OUR EDITORIAL PROMISE</div><h3>Accuracy first. Fairness always.</h3><p>We aim to verify information, correct errors transparently, distinguish fact from opinion and give people a fair opportunity to respond to relevant claims.</p></div></div></section>
+
+<section class="section" id="advertise" style="background:#f0f3f8">
+<div class="wrap">
+  <div class="section-head">
+    <div>
+      <div class="kicker">CAMPUS VENDORS &amp; SMALL BUSINESS</div>
+      <h2>Advertise your business</h2>
+      <p>Get seen by students and the campus community — simply and affordably.</p>
+    </div>
+  </div>
+  <p style="max-width:720px;color:var(--muted);font-size:15px;margin-bottom:8px">
+    Untold Stories Media helps campus vendors, start-ups and small businesses reach people where they already are —
+    on our website, through social posts and direct WhatsApp contact. No complicated process.
+  </p>
+  <div class="steps">
+    <div class="step"><b>STEP 1</b><h4>Pick a package</h4><p>Start free for one week, or choose a paid package for more reach.</p></div>
+    <div class="step"><b>STEP 2</b><h4>Send your details</h4><p>One short form: name, what you sell, price, location, WhatsApp and optional photo.</p></div>
+    <div class="step"><b>STEP 3</b><h4>We review &amp; publish</h4><p>Every ad is checked before it goes live on the site.</p></div>
+    <div class="step"><b>STEP 4</b><h4>Customers message you</h4><p>They tap your ad and chat with you directly on WhatsApp.</p></div>
+  </div>
+
+  <div style="margin-top:36px">
+    <div class="kicker">FEATURED BUSINESSES</div>
+    <h3 style="font:26px Georgia,serif;color:var(--navy);margin:6px 0 4px">Campus &amp; community ads</h3>
+    <p style="color:var(--muted);font-size:13px;margin:0 0 8px">Approved listings from local vendors and service providers.</p>
+  </div>
+  <div class="ad-grid">
+    <div class="ad-card">
+      <div class="ad-img" style="background:#3d2b1f;color:#f5e6d3">✨</div>
+      <div class="ad-body">
+        <div class="ad-tag">FRAGRANCE &amp; LIFESTYLE</div>
+        <h3>Scents By Jessy</h3>
+        <p>A signature scent is a quiet statement of who you are. Discover curated fragrances that linger long after you leave the room.</p>
+        <div class="ad-meta"><span><strong>Prices negotiable</strong> upon selection</span><span>Available on request</span></div>
+        <a class="btn btn-gold" style="margin-top:14px;text-align:center" href="https://wa.me/2349042472294?text=Hi%2C%20I%20saw%20your%20ad%20for%20Scents%20By%20Jessy%20on%20Untold%20Stories%20Media">Message on WhatsApp</a>
+      </div>
+    </div>
+    <div class="ad-card">
+      <div class="ad-img" style="background:#1a2f3d;color:#c5e0f0">🤝</div>
+      <div class="ad-body">
+        <div class="ad-tag">SUPPORT &amp; ASSISTANCE</div>
+        <h3>Rapid Aid Network</h3>
+        <p>A reliable group always ready to provide help and support — whether the need is urgent or planned. Available whenever you need us.</p>
+        <div class="ad-meta"><span><strong>Help on request</strong></span><span>Anytime availability</span></div>
+        <a class="btn btn-gold" style="margin-top:14px;text-align:center" href="https://wa.me/2349157586315?text=Hi%2C%20I%20saw%20your%20ad%20for%20Rapid%20Aid%20Network%20on%20Untold%20Stories%20Media">Message on WhatsApp</a>
+      </div>
+    </div>
+  </div>
+
+<div style="margin-top:42px">
+    <div class="kicker">SIMPLE PACKAGES</div>
+    <h3 style="font:26px Georgia,serif;color:var(--navy);margin:6px 0 4px">Start free. Pay only when you want more reach.</h3>
+    <p style="color:var(--muted);font-size:13px;margin:0">No long contracts. Choose again whenever you like.</p>
+  </div>
+  <div class="price-grid">
+    <div class="price-card">
+      <h4>Starter</h4>
+      <div class="amount">Free <span>/ 1 week</span></div>
+      <ul>
+        <li>1 ad on the website</li>
+        <li>WhatsApp contact button</li>
+        <li>Your own shareable ad link</li>
+      </ul>
+      <a class="btn btn-outline" style="border:1px solid var(--navy);color:var(--navy);text-align:center" href="mailto:desirevictor792@gmail.com?subject=Advertise%20-%20Starter%20Package">Choose Starter</a>
+    </div>
+    <div class="price-card">
+      <h4>Basic</h4>
+      <div class="amount">₦2,000 <span>/ 2 weeks</span></div>
+      <ul>
+        <li>Everything in Starter</li>
+        <li>2 WhatsApp Status posts</li>
+        <li>Caption written for you</li>
+      </ul>
+      <a class="btn btn-outline" style="border:1px solid var(--navy);color:var(--navy);text-align:center" href="mailto:desirevictor792@gmail.com?subject=Advertise%20-%20Basic%20Package">Choose Basic</a>
+    </div>
+    <div class="price-card featured">
+      <h4>Boost</h4>
+      <div class="amount">₦5,000 <span>/ 1 month</span></div>
+      <ul>
+        <li>Everything in Basic</li>
+        <li>4 social media posts</li>
+        <li>1 designed advert</li>
+        <li>Views &amp; taps report</li>
+      </ul>
+      <a class="btn btn-gold" style="text-align:center" href="mailto:desirevictor792@gmail.com?subject=Advertise%20-%20Boost%20Package">Choose Boost</a>
+    </div>
+    <div class="price-card">
+      <h4>Spotlight</h4>
+      <div class="amount">₦15,000 <span>/ 1 month</span></div>
+      <ul>
+        <li>Everything in Boost</li>
+        <li>Featured on homepage</li>
+        <li>Paid online ads (₦6,000 budget)</li>
+      </ul>
+      <a class="btn btn-outline" style="border:1px solid var(--navy);color:var(--navy);text-align:center" href="mailto:desirevictor792@gmail.com?subject=Advertise%20-%20Spotlight%20Package">Choose Spotlight</a>
+    </div>
+  </div>
+  <div style="margin-top:32px;background:var(--navy);color:#fff;border-radius:12px;padding:28px 24px;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between">
+    <div>
+      <div class="kicker" style="color:var(--gold)">READY TO GET STARTED?</div>
+      <h3 style="font:24px Georgia,serif;margin:6px 0 4px">Send your business details</h3>
+      <p style="margin:0;color:#c5cedd;font-size:14px;max-width:480px">Email us the package you want, your business name, what you sell, price, location and WhatsApp number. We will review and reply.</p>
+    </div>
+    <a class="btn btn-gold" href="mailto:desirevictor792@gmail.com?subject=Advertise%20my%20business%20on%20Untold%20Stories%20Media&body=Business%20name%3A%0ACategory%3A%0AWhat%20I%20sell%3A%0APrice%3A%0ALocation%3A%0AWhatsApp%3A%0APackage%20(Starter%2FBasic%2FBoost%2FSpotlight)%3A">Advertise your business</a>
+  </div>
+</div>
+</section>
+
+<section class="section" id="contact"><div class="wrap">
+<div class="newsletter" style="flex-direction:column;align-items:stretch;gap:18px">
+  <div>
+    <h3>Have a community story?</h3>
+    <p>Share a news tip, event notice, correction or contribution with the editorial team.</p>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;font-size:14px;color:#344057">
+    <div><strong style="color:var(--navy)">Address</strong><br>P. M. B. 05, Ozoro – Kwale Road, Delta State</div>
+    <div><strong style="color:var(--navy)">Phone</strong><br><a href="tel:+2349045486364">+234 904 548 6364</a></div>
+    <div><strong style="color:var(--navy)">School email</strong><br><a href="mailto:hello@sdu.edu.ng">hello@sdu.edu.ng</a></div>
+    <div><strong style="color:var(--navy)">Media contact</strong><br><a href="mailto:desirevictor792@gmail.com">desirevictor792@gmail.com</a></div>
+  </div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap">
+    <a class="btn btn-gold" href="mailto:desirevictor792@gmail.com?subject=Untold%20Stories%20Media%20Submission">Contact the newsroom</a>
+    <a class="btn btn-outline" style="border:1px solid #7e8aa0;color:#fff;background:transparent" href="https://student.sduportal.ng/login" target="_blank" rel="noopener">Student portal</a>
+  </div>
+</div>
+</div></section>
+</main>
+<footer><div class="wrap"><div class="footgrid"><div><div class="brand"><span class="mark">USM</span><span><strong style="color:#fff">UNTOLD STORIES MEDIA</strong><small>STORIES BEYOND THE HEADLINES</small></span></div><p style="max-width:350px">A platform for diverse information on lifestyle, education, business, health and many other topics.</p></div><div><h4>Explore</h4><a href="#latest">Lifestyle</a><a href="#events">Education</a><a href="#features">Business & Features</a><a href="#advertise">Advertise</a></div><div><h4>Publication</h4><a href="#about">About Us</a><a href="#contact">Contact</a><a href="#home">Back to top ↑</a></div></div><div class="copyright">© <span id="year"></span> Untold Stories Media. Informative content across the topics that matter.</div></div></footer>
+<script>
+const menuBtn=document.getElementById('menuBtn'),nav=document.getElementById('nav');
+menuBtn.addEventListener('click',()=>nav.classList.toggle('show'));
+nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>nav.classList.remove('show')));
+let active='All';
+const cards=[...document.querySelectorAll('.story')],search=document.getElementById('searchInput');
+function filterStories(){const q=search.value.toLowerCase().trim();let shown=0;cards.forEach(c=>{const okCat=active==='All'||c.dataset.cat===active;const okText=(c.dataset.title+' '+c.innerText).toLowerCase().includes(q);c.style.display=okCat&&okText?'':'none';if(okCat&&okText)shown++});document.getElementById('empty').style.display=shown?'none':'block'}
+document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));b.classList.add('active');active=b.dataset.cat;filterStories()}));
+document.getElementById('searchBtn').addEventListener('click',filterStories);search.addEventListener('input',filterStories);
+document.getElementById('year').textContent=new Date().getFullYear();
+</script>
+</body></html>
