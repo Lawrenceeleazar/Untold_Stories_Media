@@ -34,7 +34,10 @@ function App() {
   const [authForm, setAuthForm] = useState({ name: "", email: "", password: "" });
   const [articleForm, setArticleForm] = useState({ title: "", excerpt: "", body: "", category: "Lifestyle" });
   const [imageFile, setImageFile] = useState(null);
+  const [editingArticleId, setEditingArticleId] = useState(null);
   const [submissions, setSubmissions] = useState([]);
+  const [managedUsers, setManagedUsers] = useState([]);
+  const [usersLoading, setUsersLoading] = useState(false);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
@@ -51,7 +54,13 @@ function App() {
   useEffect(() => { loadPublicArticles(); }, []);
 
   useEffect(() => {
-    if (user && profile && ["reporter", "editor", "admin"].includes(profile.role)) loadSubmissions();
+    if (user && profile && ["reporter", "editor", "admin", "super_admin"].includes(profile.role)) loadSubmissions();
+  }, [user, profile]);
+
+  useEffect(() => {
+    if (user && profile?.role === "super_admin") {
+      loadManagedUsers();
+    }
   }, [user, profile]);
 
   async function loadProfile() {
@@ -75,12 +84,42 @@ function App() {
     setSubmissions(data || []);
   }
 
+
+  async function loadManagedUsers() {
+    if (!isSupabaseConfigured || profile?.role !== "super_admin") return;
+
+    setUsersLoading(true);
+
+    try {
+      const { data, error } = await supabase
+      .from("profiles")
+      .select("id, full_name, role, is_approved, created_at")
+      .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      setManagedUsers(data || []);
+    } catch (err) {
+      setNotice(err.message || "Unable to load user accounts.");
+    } finally {
+      setUsersLoading(false);
+    }
+  }
+
+
   function go(next) {
+  const superAdminPages = ["users", "editors", "reporters", "oversight"];
+
+  if (superAdminPages.includes(next) && profile?.role !== "super_admin") {
+    setNotice("Access denied. Super Administrator privileges are required.");
+    return;
+    }
+
     setPage(next);
     setMenuOpen(false);
     setNotice("");
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }
+  } 
 
   async function handleAuth(e) {
     e.preventDefault();
@@ -109,23 +148,50 @@ function App() {
     setUser(null); setProfile(null); setSubmissions([]); go("home");
   }
 
-  async function saveArticle(e, submitForReview) {
+  
+  async function saveArticle(e, submitForReview, publishImmediately = false) {
     e.preventDefault();
-    if (!user || !isSupabaseConfigured) { setNotice("Please sign in before submitting an article."); return; }
-    if (!articleForm.title.trim() || !articleForm.body.trim()) { setNotice("Add an article title and full story."); return; }
-    setLoading(true); setNotice("");
+
+    if (!user || !isSupabaseConfigured) {
+    setNotice("Please sign in before submitting an article.");
+    return;
+    }
+
+    if (!articleForm.title.trim() || !articleForm.body.trim()) {
+    setNotice("Add an article title and full story.");
+    return;
+    }
+
+    setLoading(true);
+    setNotice("");
+
     try {
       let imageUrl = null;
+
       if (imageFile) {
-        if (!imageFile.type.startsWith("image/") || imageFile.size > 5 * 1024 * 1024) {
+        if (
+          !imageFile.type.startsWith("image/") ||
+          imageFile.size > 5 * 1024 * 1024
+        ) {
           throw new Error("Please choose an image under 5 MB.");
-        }
+          }
+
         const safeName = `${user.id}/${Date.now()}-${slugify(imageFile.name)}`;
-        const { error: uploadError } = await supabase.storage.from("article-images").upload(safeName, imageFile, { upsert: false });
+
+        const { error: uploadError } = await supabase.storage
+          .from("article-images")
+          .upload(safeName, imageFile, { upsert: false });
+
         if (uploadError) throw uploadError;
-        const { data } = supabase.storage.from("article-images").getPublicUrl(safeName);
+
+        const { data } = supabase.storage
+          .from("article-images")
+          .getPublicUrl(safeName);
+
         imageUrl = data.publicUrl;
       }
+
+      
       const payload = {
         title: articleForm.title.trim(),
         slug: `${slugify(articleForm.title)}-${Date.now().toString().slice(-6)}`,
@@ -134,18 +200,190 @@ function App() {
         category: articleForm.category,
         image_url: imageUrl,
         author_id: user.id,
-        status: submitForReview ? "submitted" : "draft"
+        status: submitForReview
+          ? "submitted"
+          : publishImmediately
+            ? "published"
+            : "draft"
       };
-      const { error } = await supabase.from("articles").insert(payload);
+
+      const { error } = await supabase
+        .from("articles")
+        .insert(payload);
+
       if (error) throw error;
-      setArticleForm({ title: "", excerpt: "", body: "", category: "Lifestyle" });
+
+      setArticleForm({
+        title: "",
+        excerpt: "",
+        body: "",
+        category: "Lifestyle"
+      });
+
       setImageFile(null);
-      setNotice(submitForReview ? "Your story has been sent to the editors for review." : "Draft saved.");
+
+      setNotice(
+        submitForReview
+          ? "Your story has been sent to the editors for review."
+          : publishImmediately
+            ? "Your article has been published successfully."
+            : "Draft saved."
+      );
+
       await loadSubmissions();
       go("dashboard");
-    } catch (err) { setNotice(err.message || "Could not save your article."); }
-    finally { setLoading(false); }
+
+    } catch (err) {
+      setNotice(err.message || "Could not save your article.");
+    } finally {
+      setLoading(false);
+    }
   }
+
+
+  function startEditingArticle(article) {
+    if (!isSuperAdmin) {
+      setNotice("Only the Super Administrator can edit articles here.");
+      return;
+    }
+
+    setEditingArticleId(article.id);
+
+    setArticleForm({
+      title: article.title || "",
+      excerpt: article.excerpt || "",
+      body: article.body || "",
+      category: article.category || "Lifestyle"
+    });
+
+    setImageFile(null);
+    go("submit");
+  }
+
+  async function updateArticle(e) {
+    e.preventDefault();
+
+    if (!editingArticleId || !isSuperAdmin) return;
+
+    if (!articleForm.title.trim() || !articleForm.body.trim()) {
+    setNotice("Add an article title and full story.");
+    return;
+    }
+
+    setLoading(true);
+    setNotice("");
+
+    try {
+      const payload = {
+        title: articleForm.title.trim(),
+        excerpt: articleForm.excerpt.trim(),
+        body: articleForm.body.trim(),
+        category: articleForm.category
+      };
+
+      if (imageFile) {
+        if (
+          !imageFile.type.startsWith("image/") ||
+          imageFile.size > 5 * 1024 * 1024
+        ) {
+          throw new Error("Please choose an image under 5 MB.");
+        }
+
+        const safeName = `${user.id}/${Date.now()}-${slugify(imageFile.name)}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from("article-images")
+          .upload(safeName, imageFile, { upsert: false });
+
+        if (uploadError) throw uploadError;
+
+        const { data } = supabase.storage
+          .from("article-images")
+          .getPublicUrl(safeName);
+
+        payload.image_url = data.publicUrl;
+      }
+
+      const { error } = await supabase
+        .from("articles")
+        .update(payload)
+        .eq("id", editingArticleId);
+
+      if (error) throw error;
+
+      setEditingArticleId(null);
+      setArticleForm({
+        title: "",
+        excerpt: "",
+        body: "",
+        category: "Lifestyle"
+      });
+
+      setImageFile(null);
+
+      setNotice("Article updated successfully.");
+
+      await loadSubmissions();
+      await loadPublicArticles();
+
+      go("dashboard");
+
+    } catch (err) {
+      setNotice(err.message || "Could not update article.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+
+  async function changeArticleStatus(id, status) {
+    if (!isSuperAdmin) return;
+
+    const { error } = await supabase
+      .from("articles")
+      .update({
+        status,
+        published_at: status === "published"
+          ? new Date().toISOString()
+          : null})
+      .eq("id", id);
+
+    if (error) {
+      setNotice(error.message);
+      return;
+    }
+
+    setNotice(`Article ${status === "published" ? "published" : "unpublished"} successfully.`);
+
+    await loadSubmissions();
+    await loadPublicArticles();
+  }
+
+  async function deleteArticle(id) {
+    if (!isSuperAdmin) return;
+
+    const confirmed = window.confirm(
+      "Are you sure you want to permanently delete this article?"
+    );
+
+    if (!confirmed) return;
+
+    const { error } = await supabase
+      .from("articles")
+      .delete()
+      .eq("id", id);
+
+    if (error) {
+      setNotice(error.message);
+      return;
+    }
+
+    setNotice("Article deleted successfully.");
+
+    await loadSubmissions();
+    await loadPublicArticles();
+  }
+
 
   async function reviewArticle(id, status) {
     const note = status === "revision_requested" ? window.prompt("What should the reporter revise?") : "";
@@ -163,7 +401,9 @@ function App() {
     return matchesCategory && haystack.includes(search.toLowerCase());
   }), [articles, activeCategory, search]);
 
-  const isEditor = profile?.role === "editor" || profile?.role === "admin";
+  const isSuperAdmin = profile?.role === "super_admin";
+  const isAdmin = profile?.role === "admin";
+  const isEditor = profile?.role === "editor" || isAdmin || isSuperAdmin;
 
   return <div className="app">
     <div className="topbar"><span>Independent digital media · Delta State, Nigeria</span><span>Stories that inform. Ideas that inspire.</span></div>
@@ -230,26 +470,329 @@ function App() {
       <p className="small-note">Reporter accounts cannot publish directly. Every submitted article must be reviewed by an editor.</p>
     </div></main>}
 
-    {page === "dashboard" && <main className="dashboard-page"><div className="dashboard-top"><div><div className="eyebrow">CONTRIBUTOR WORKSPACE</div><h1>{isEditor ? "Editorial dashboard" : "My reporter dashboard"}</h1><p>{user?.email} · {profile?.role || "Loading role…"}</p></div><button className="button light" onClick={signOut}><LogOut size={16}/> Sign out</button></div>
-      {!isSupabaseConfigured ? <div className="empty">Connect Supabase to activate accounts and the editorial dashboard.</div> : <>
-      <div className="dashboard-actions">{!isEditor && <button className="button gold" onClick={() => go("submit")}><Send size={16}/> Submit a story</button>}<button className="button light" onClick={loadSubmissions}>Refresh submissions</button></div>
-      <div className="stats-row"><div><span>{submissions.length}</span><small>{isEditor ? "Total submissions" : "My submissions"}</small></div><div><span>{submissions.filter(a=>a.status==="submitted").length}</span><small>Awaiting review</small></div><div><span>{submissions.filter(a=>a.status==="published").length}</span><small>Published</small></div></div>
-      <div className="submission-list"><h2>{isEditor ? "Editorial queue" : "Your articles"}</h2>{submissions.length === 0 ? <div className="empty"><Clock3/><p>No submissions yet.</p></div> : submissions.map(a=><div className="submission" key={a.id}><div><div className="category">{a.category}</div><h3>{a.title}</h3><p>{a.excerpt}</p><span className={`status ${a.status}`}>{a.status.replaceAll("_"," ")}</span>{a.editor_note && <p className="editor-note">Editor's note: {a.editor_note}</p>}</div>
-        {isEditor && a.status === "submitted" && <div className="review-actions"><button onClick={()=>reviewArticle(a.id,"published")} className="approve">Publish</button><button onClick={()=>reviewArticle(a.id,"revision_requested")} className="revise">Request revision</button><button onClick={()=>reviewArticle(a.id,"rejected")} className="reject">Reject</button></div>}
-      </div>)}</div>
-      </>}
-    </main>}
+    
+{page === "dashboard" && (
+  <main className="dashboard-page">
+    <div className="dashboard-top">
+      <div>
+        <div className="eyebrow">
+          {isSuperAdmin ? "SUPER ADMINISTRATION" : "CONTRIBUTOR WORKSPACE"}
+        </div>
+        <h1>
+          {isSuperAdmin
+            ? "Super Administrator Dashboard"
+            : isAdmin
+            ? "Administrator Dashboard"
+            : isEditor
+            ? "Editorial Dashboard"
+            : "My Reporter Dashboard"}
+        </h1>
+        <p>{user?.email} · {profile?.role || "Loading role…"}</p>
+      </div>
+      <button className="button light" onClick={signOut}>
+        <LogOut size={16}/> Sign out
+      </button>
+    </div>
 
-    {page === "submit" && <main className="portal-page"><div className="auth-card wide"><div className="eyebrow">NEW CONTRIBUTION</div><h1>Submit an article</h1><p>Give the editors enough information to review your story. Your submission will not appear publicly until approved.</p>
-      <form className="form" onSubmit={e=>saveArticle(e,true)}>
-        <label>Article headline<input required maxLength="150" value={articleForm.title} onChange={e=>setArticleForm({...articleForm,title:e.target.value})} placeholder="Write a clear, engaging headline"/></label>
-        <label>Category<select value={articleForm.category} onChange={e=>setArticleForm({...articleForm,category:e.target.value})}>{CATEGORIES.map(c=><option key={c}>{c}</option>)}</select></label>
-        <label>Short summary<textarea rows="2" maxLength="280" value={articleForm.excerpt} onChange={e=>setArticleForm({...articleForm,excerpt:e.target.value})} placeholder="Summarise the article in a few sentences"/></label>
-        <label>Full article<textarea required rows="10" value={articleForm.body} onChange={e=>setArticleForm({...articleForm,body:e.target.value})} placeholder="Write your article here. Include sources for factual claims."/></label>
-        <label className="upload-label"><ImagePlus size={18}/> Featured image (optional)<input type="file" accept="image/*" onChange={e=>setImageFile(e.target.files?.[0] || null)}/><small>Image file, maximum 5 MB.</small></label>
-        <div className="form-actions"><button type="button" className="button light" onClick={e=>saveArticle(e,false)}>Save draft</button><button className="button navy" disabled={loading}>{loading?"Sending…":"Submit for editorial review"} <Send size={15}/></button></div>
-      </form>
-    </div></main>}
+    {!isSupabaseConfigured ? (
+      <div className="empty">
+        Connect Supabase to activate accounts and the editorial dashboard.
+      </div>
+    ) : (
+      <>
+        {isSuperAdmin && (
+          <section className="submission-list" style={{ marginTop: 24 }}>
+            <h2>Platform Management</h2>
+            <p>Manage the people and editorial structure of Untold Stories Media.</p>
+
+            <div className="topic-grid">
+              <button onClick={() => go("users")}>
+                <b>User Management</b>
+                <span>Manage administrators, editors and reporters.</span>
+              </button>
+
+              <button onClick={() => go("editors")}>
+                <b>Editor Management</b>
+                <span>Manage editorial roles and category assignments.</span>
+              </button>
+
+              <button onClick={() => go("reporters")}>
+                <b>Reporter Management</b>
+                <span>Review reporter accounts and approval status.</span>
+              </button>
+
+              <button onClick={() => go("oversight")}>
+                <b>Editorial Oversight</b>
+                <span>Monitor submissions and published stories.</span>
+              </button>
+            </div>
+          </section>
+        )}
+
+        <div className="dashboard-actions">
+          {(isSuperAdmin || !isEditor) && (
+            <button className="button gold" onClick={() => go("submit")}>
+              <Send size={16}/>
+              {isSuperAdmin ? "Write an Article" : "Submit a Story"}
+            </button>
+          )}
+
+          <button className="button light" onClick={loadSubmissions}>
+              Refresh submissions
+          </button>
+        </div>
+
+        <div className="stats-row">
+          <div>
+            <span>{submissions.length}</span>
+            <small>{isEditor ? "Total submissions" : "My submissions"}</small>
+          </div>
+          <div>
+            <span>{submissions.filter(a => a.status === "submitted").length}</span>
+            <small>Awaiting review</small>
+          </div>
+          <div>
+            <span>{submissions.filter(a => a.status === "published").length}</span>
+            <small>Published</small>
+          </div>
+        </div>
+
+        <div className="submission-list">
+          <h2>{isEditor ? "Editorial Queue" : "Your Articles"}</h2>
+
+          {submissions.length === 0 ? (
+            <div className="empty">
+              <Clock3/>
+              <p>No submissions yet.</p>
+            </div>
+          ) : (
+            submissions.map(a => (
+              <div className="submission" key={a.id}>
+                <div>
+                  <div className="category">{a.category}</div>
+                  <h3>{a.title}</h3>
+                  <p>{a.excerpt}</p>
+                  <span className={`status ${a.status}`}>
+                    {a.status.replaceAll("_", " ")}
+                  </span>
+                  {a.editor_note && (
+                    <p className="editor-note">
+                      Editor's note: {a.editor_note}
+                    </p>
+                  )}
+                </div>
+
+                {isEditor && a.status === "submitted" && (
+                  <div className="review-actions">
+                    <button onClick={() => reviewArticle(a.id, "published")} className="approve">
+                      Publish
+                    </button>
+                    <button onClick={() => reviewArticle(a.id, "revision_requested")} className="revise">
+                      Request revision
+                    </button>
+                    <button onClick={() => reviewArticle(a.id, "rejected")} className="reject">
+                      Reject
+                    </button>
+                  </div>
+                )}
+
+                {isSuperAdmin && (
+                    <div className="review-actions">
+                      <button
+                        className="approve"
+                        onClick={() => startEditingArticle(a)}
+                      >
+                        Edit Article
+                      </button>
+
+                      {a.status === "published" ? (
+                        <button
+                          className="revise"
+                          onClick={() => changeArticleStatus(a.id, "draft")}
+                        >
+                          Unpublish
+                        </button>
+                      ) : (
+                        <button
+                          className="approve"
+                          onClick={() => changeArticleStatus(a.id, "published")}
+                        >
+                          Publish
+                        </button>
+                      )}
+
+                    <button
+                      className="reject"
+                      onClick={() => deleteArticle(a.id)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      </>
+    )}
+  </main>
+)}
+ 
+
+{page === "users" && profile?.role === "super_admin" && (
+  <main className="dashboard-page">
+    <div className="dashboard-top">
+      <div>
+        <div className="eyebrow">SUPER ADMINISTRATION</div>
+        <h1>User Management</h1>
+        <p>Manage all registered Untold Stories Media accounts.</p>
+      </div>
+
+      <button className="button light" onClick={() => go("dashboard")}>
+        Back to Dashboard
+      </button>
+    </div>
+
+    <div className="dashboard-actions">
+      <button className="button light" onClick={loadManagedUsers}>
+        Refresh Users
+      </button>
+    </div>
+
+    <div className="submission-list">
+      <h2>Registered Accounts ({managedUsers.length})</h2>
+
+      {usersLoading ? (
+        <div className="empty">Loading user accounts...</div>
+      ) : managedUsers.length === 0 ? (
+        <div className="empty">No user accounts found.</div>
+      ) : (
+        managedUsers.map(person => (
+          <div className="submission" key={person.id}>
+            <div>
+              <h3>{person.full_name || "Unnamed User"}</h3>
+              <p>Account ID: {person.id}</p>
+              <span className="status">{person.role}</span>
+              <p>
+                Approval: {person.is_approved ? "Approved" : "Pending"}
+              </p>
+              <p>
+                Registered: {new Date(person.created_at).toLocaleDateString()}
+              </p>
+            </div>
+          </div>
+        ))
+      )}
+    </div>
+  </main>
+)}
+
+
+
+    
+{page === "submit" && (
+  <main className="portal-page">
+        <div className="auth-card wide">
+          <div className="eyebrow">
+            {isSuperAdmin ? "FOUNDER EDITORIAL DESK" : "NEW CONTRIBUTION"}
+          </div>
+
+          <h1>
+            {isSuperAdmin ? "Write an Article" : "Submit an article"}
+          </h1>
+
+          <p>
+            {isSuperAdmin
+              ? "Create, save and publish articles directly on Untold Stories Media."
+              : "Give the editors enough information to review your story. Your submission will not appear publicly until approved."}
+          </p>
+
+          <form
+            className="form"
+            onSubmit={
+              editingArticleId
+                ? updateArticle
+                : e => saveArticle(e, !isSuperAdmin, isSuperAdmin)
+            }   
+          >
+            <label>
+              Article headline
+              <input
+                required
+                maxLength="150"
+                value={articleForm.title}
+                onChange={e => setArticleForm({...articleForm, title:e.target.value})}
+                placeholder="Write a clear, engaging headline"
+              />
+            </label>
+
+            <label>
+              Category
+              <select
+                value={articleForm.category}
+                onChange={e => setArticleForm({...articleForm, category:e.target.value})}
+              >
+                {CATEGORIES.map(c => <option key={c}>{c}</option>)}
+              </select>
+            </label>
+
+            <label>
+              Short summary
+              <textarea
+                rows="2"
+                maxLength="280"
+                value={articleForm.excerpt}
+                onChange={e => setArticleForm({...articleForm, excerpt:e.target.value})}
+                placeholder="Summarise the article"
+              />
+            </label>
+
+            <label>
+              Full article
+              <textarea
+                required
+                rows="12"
+                value={articleForm.body}
+                onChange={e => setArticleForm({...articleForm, body:e.target.value})}
+                placeholder="Write your full article here."
+              />
+            </label>
+
+            <label className="upload-label">
+              <ImagePlus size={18}/> Featured image (optional)
+              <input
+                type="file"
+                accept="image/*"
+                onChange={e => setImageFile(e.target.files?.[0] || null)}
+              />
+              <small>Image file, maximum 5 MB.</small>
+            </label>
+
+            <div className="form-actions">
+              <button
+                type="button"
+                className="button light"
+                onClick={e => saveArticle(e, false, false)}
+              >
+                Save draft
+              </button>
+
+              <button className="button navy" disabled={loading}>
+                {loading
+                  ? "Saving…"
+                  : editingArticleId
+                    ? "Save Changes"
+                    : isSuperAdmin
+                      ? "Publish Article"
+                      : "Submit for editorial review"}
+                <Send size={15}/>
+              </button>
+            </div>
+          </form>
+        </div>
+  </main>
+)}
+
 
     {page === "article" && selectedArticle && <main className="article-page"><button className="back-link" onClick={()=>go("home")}>← Back to stories</button><div className="category">{selectedArticle.category}</div><h1>{selectedArticle.title}</h1><p className="article-deck">{selectedArticle.excerpt}</p>{selectedArticle.image_url && <img className="article-hero-image" src={selectedArticle.image_url} alt=""/>}<div className="article-body">{selectedArticle.body?.split("\n").filter(Boolean).map((p,i)=><p key={i}>{p}</p>)}</div></main>}
 
