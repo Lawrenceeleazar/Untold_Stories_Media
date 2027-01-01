@@ -32,6 +32,8 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [authMode, setAuthMode] = useState("login");
   const [authForm, setAuthForm] = useState({ name: "", email: "", password: "" });
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [articleForm, setArticleForm] = useState({ title: "", excerpt: "", body: "", category: "Lifestyle" });
   const [imageFile, setImageFile] = useState(null);
   const [editingArticleId, setEditingArticleId] = useState(null);
@@ -44,7 +46,14 @@ function App() {
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null));
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      setUser(session?.user ?? null);
+
+      if (event === "PASSWORD_RECOVERY") {
+        setPage("reset-password");
+        setNotice("Choose a new password for your account.");
+      }
+    });
     return () => listener.subscription.unsubscribe();
   }, []);
 
@@ -284,6 +293,80 @@ function App() {
       }
     } catch (err) { setNotice(err.message || "Authentication failed."); }
     finally { setLoading(false); }
+  }
+
+  async function handleForgotPassword() {
+    if (!authForm.email.trim()) {
+      setNotice("Please enter your registered email address first.");
+      return;
+    }
+
+    if (!isSupabaseConfigured) {
+      setNotice("Supabase is not configured.");
+      return;
+    }
+
+    setLoading(true);
+    setNotice("");
+
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(
+        authForm.email.trim(),
+        {
+          redirectTo: window.location.origin
+        }
+      );
+
+      if (error) throw error;
+
+      setNotice(
+        "If an account exists with that email, a password recovery link will be sent. Please check your inbox."
+      );
+
+    } catch (err) {
+      setNotice(err.message || "Unable to send password recovery email.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handlePasswordReset(e) {
+    e.preventDefault();
+
+    if (newPassword.length < 8) {
+      setNotice("Your password must be at least 8 characters.");
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setNotice("The passwords do not match.");
+      return;
+    }
+
+    setLoading(true);
+    setNotice("");
+
+    try {
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword
+      });
+
+      if (error) throw error;
+
+      setNotice("Password updated successfully. Please sign in with your new password.");
+
+      setNewPassword("");
+      setConfirmPassword("");
+
+      await supabase.auth.signOut();
+      setAuthMode("login");
+      setPage("auth");
+
+    } catch (err) {
+      setNotice(err.message || "Unable to update your password.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function signOut() {
@@ -663,14 +746,84 @@ function App() {
     {page === "auth" && <main className="portal-page"><div className="auth-card"><div className="eyebrow">CONTRIBUTOR PORTAL</div><h1>{authMode === "register" ? "Create your reporter account" : "Welcome back"}</h1><p>{authMode === "register" ? "Join the contributor community. Your account starts with reporter access." : "Sign in to manage your stories and submissions."}</p>
       <form onSubmit={handleAuth} className="form">
         {authMode === "register" && <label>Full name<input required value={authForm.name} onChange={e => setAuthForm({...authForm,name:e.target.value})} placeholder="Your full name"/></label>}
-        <label>Email address<input required type="email" value={authForm.email} onChange={e => setAuthForm({...authForm,email:e.target.value})} placeholder="you@example.com"/></label>
-        <label>Password<input required minLength="8" type="password" value={authForm.password} onChange={e => setAuthForm({...authForm,password:e.target.value})} placeholder="At least 8 characters"/></label>
+        <label>
+          Email address
+          <input
+            required
+            type="email"
+            value={authForm.email}
+            onChange={e => setAuthForm({...authForm, email:e.target.value})}
+            placeholder="you@example.com"
+          />
+        </label>
+
+        <label>
+          Password
+          <input
+            required
+            minLength="8"
+            type="password"
+            value={authForm.password}
+            onChange={e => setAuthForm({...authForm, password:e.target.value})}
+            placeholder="At least 8 characters"
+          />
+        </label>
+
+        {authMode === "login" && (
+          <div className="forgot-password">
+            <button type="button" onClick={handleForgotPassword}>
+              Forgot Password?
+            </button>
+          </div>
+        )}
         <button className="button navy full" disabled={loading}>{loading ? "Please wait…" : authMode === "register" ? "Create account" : "Sign in"} <ArrowRight size={16}/></button>
       </form>
       <p className="switch-auth">{authMode === "register" ? "Already registered?" : "New to the newsroom?"} <button onClick={() => setAuthMode(authMode === "register" ? "login" : "register")}>{authMode === "register" ? "Sign in" : "Create reporter account"}</button></p>
       <p className="small-note">Reporter accounts cannot publish directly. Every submitted article must be reviewed by an editor.</p>
     </div></main>}
 
+{page === "reset-password" && (
+  <main className="portal-page">
+    <div className="auth-card">
+      <div className="eyebrow">ACCOUNT RECOVERY</div>
+
+      <h1>Reset your password</h1>
+
+      <p>Enter and confirm your new password below.</p>
+
+      <form onSubmit={handlePasswordReset} className="form">
+        <label>
+          New password
+          <input
+            required
+            minLength="8"
+            type="password"
+            value={newPassword}
+            onChange={e => setNewPassword(e.target.value)}
+            placeholder="At least 8 characters"
+          />
+        </label>
+
+        <label>
+          Confirm new password
+          <input
+            required
+            minLength="8"
+            type="password"
+            value={confirmPassword}
+            onChange={e => setConfirmPassword(e.target.value)}
+            placeholder="Enter password again"
+          />
+        </label>
+
+        <button className="button navy full" disabled={loading}>
+          {loading ? "Updating..." : "Update password"}
+          <ArrowRight size={16} />
+        </button>
+      </form>
+    </div>
+  </main>
+)}
     
 {page === "dashboard" && (
   <main className="dashboard-page">
