@@ -710,6 +710,80 @@ function App() {
   </main>
 )}
 
+{page === "editors" && profile?.role === "super_admin" && (
+  <main className="dashboard-page">
+    <div className="dashboard-top">
+      <div>
+        <div className="eyebrow">SUPER ADMINISTRATION</div>
+        <h1>Editor Management</h1>
+        <p>Manage editorial team members and their category assignments.</p>
+      </div>
+
+      <button className="button light" onClick={() => go("dashboard")}>
+        Back to Dashboard
+      </button>
+    </div>
+
+    <div className="dashboard-actions">
+      <button className="button light" onClick={loadManagedUsers}>
+        Refresh Editors
+      </button>
+    </div>
+
+    <div className="submission-list">
+      <h2>
+        Registered Editors (
+        {managedUsers.filter(person => person.role === "editor").length}
+        )
+      </h2>
+
+      {usersLoading ? (
+        <div className="empty">Loading editors...</div>
+      ) : managedUsers.filter(person => person.role === "editor").length === 0 ? (
+        <div className="empty">No editor accounts found.</div>
+      ) : (
+        managedUsers
+          .filter(person => person.role === "editor")
+          .map(person => (
+            <div className="submission" key={person.id}>
+              <div>
+                <h3>{person.full_name || "Unnamed Editor"}</h3>
+                <p>Account ID: {person.id}</p>
+
+                <span className="status">
+                  {person.is_approved ? "Approved" : "Pending"}
+                </span>
+
+                <p>
+                  Registered:{" "}
+                  {new Date(person.created_at).toLocaleDateString()}
+                </p>
+              </div>
+
+              <div className="dashboard-actions">
+                {person.is_approved ? (
+                  <button
+                    className="button light"
+                    onClick={() => changeUserApproval(person, false)}
+                  >
+                    Suspend Editor
+                  </button>
+                ) : (
+                  <button
+                    className="button primary"
+                    onClick={() => changeUserApproval(person, true)}
+                  >
+                    Approve Editor
+                  </button>
+                )}
+              </div>
+            </div>
+          ))
+      )}
+    </div>
+  </main>
+)}
+
 {page === "reporters" && profile?.role === "super_admin" && (
   <main className="dashboard-page">
     <div className="dashboard-top">
