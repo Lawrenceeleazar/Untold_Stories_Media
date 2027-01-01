@@ -38,6 +38,8 @@ function App() {
   const [submissions, setSubmissions] = useState([]);
   const [managedUsers, setManagedUsers] = useState([]);
   const [usersLoading, setUsersLoading] = useState(false);
+  const [editorCategories, setEditorCategories] = useState([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(false);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
@@ -99,10 +101,32 @@ function App() {
       if (error) throw error;
 
       setManagedUsers(data || []);
+      await loadEditorCategories();
     } catch (err) {
       setNotice(err.message || "Unable to load user accounts.");
     } finally {
       setUsersLoading(false);
+    }
+  }
+
+  async function loadEditorCategories() {
+    if (!isSupabaseConfigured || profile?.role !== "super_admin") return;
+
+    setCategoriesLoading(true);
+
+    try {
+      const { data, error } = await supabase
+        .from("editor_categories")
+        .select("editor_id, category")
+        .order("category");
+
+      if (error) throw error;
+
+      setEditorCategories(data || []);
+    } catch (err) {
+      setNotice(err.message || "Unable to load editor categories.");
+    } finally {
+      setCategoriesLoading(false);
     }
   }
 
@@ -126,6 +150,82 @@ function App() {
         : "Reporter approval revoked."
     );
 
+    await loadManagedUsers();
+  }
+
+  async function promoteReporter(person) {
+    if (!person.is_approved) {
+      setNotice("Approve this reporter before promoting them to Editor.");
+      return;
+    }
+
+    const { error } = await supabase.rpc("admin_set_account", {
+      target_user_id: person.id,
+      approved: true,
+      assigned_role: "editor"
+    });
+
+    if (error) {
+      setNotice(error.message || "Unable to promote reporter.");
+      return;
+    }
+
+    setNotice(`${person.full_name || "Reporter"} has been promoted to Editor.`);
+
+    await loadManagedUsers();
+  }
+
+  async function toggleEditorCategory(editorId, category, isAssigned) {
+    const { error } = await supabase.rpc("admin_assign_editor_category", {
+      target_editor_id: editorId,
+      target_category: category,
+      should_assign: !isAssigned
+    });
+
+    if (error) {
+      setNotice(error.message || "Unable to update editor category.");
+      return;
+    }
+
+    setNotice(
+      isAssigned
+        ? `${category} removed from editor.`
+        : `${category} assigned to editor.`
+    );
+
+    await loadEditorCategories();
+  }
+
+  async function demoteEditor(person) {
+    const assignedCategories = editorCategories.filter(
+      item => item.editor_id === person.id
+    );
+
+    for (const item of assignedCategories) {
+      const { error } = await supabase.rpc("admin_assign_editor_category", {
+        target_editor_id: person.id,
+        target_category: item.category,
+        should_assign: false
+      });
+
+      if (error) {
+        setNotice(error.message || "Unable to remove editor categories.");
+        return;
+      }
+    }
+
+    const { error } = await supabase.rpc("admin_set_account", {
+      target_user_id: person.id,
+      approved: person.is_approved,
+      assigned_role: "reporter"
+    });
+
+    if (error) {
+      setNotice(error.message || "Unable to change editor role.");
+      return;
+    }
+
+    setNotice(`${person.full_name || "Editor"} is now a Reporter.`);
     await loadManagedUsers();
   }
 
@@ -731,6 +831,34 @@ function App() {
     </div>
 
     <div className="submission-list">
+      <h2>Approved Reporters Available for Promotion</h2>
+
+      {managedUsers.filter(
+        person => person.role === "reporter" && person.is_approved
+      ).length === 0 ? (
+        <div className="empty">No approved reporters available.</div>
+      ) : (
+        managedUsers
+          .filter(person => person.role === "reporter" && person.is_approved)
+          .map(person => (
+            <div className="submission" key={person.id}>
+              <div>
+                <h3>{person.full_name || "Unnamed Reporter"}</h3>
+                <span className="status">Approved Reporter</span>
+              </div>
+
+              <button
+                className="button primary"
+                onClick={() => promoteReporter(person)}
+              >
+                Promote to Editor
+              </button>
+            </div>
+          ))
+      )}
+    </div>
+
+    <div className="submission-list">
       <h2>
         Registered Editors (
         {managedUsers.filter(person => person.role === "editor").length}
@@ -749,6 +877,38 @@ function App() {
               <div>
                 <h3>{person.full_name || "Unnamed Editor"}</h3>
                 <p>Account ID: {person.id}</p>
+
+                <div className="editor-category-management">
+                  <strong>Assigned Categories</strong>
+
+                  {categoriesLoading ? (
+                    <p>Loading categories...</p>
+                  ) : (
+                    <div className="category-options">
+                      {CATEGORIES.map(category => {
+                        const isAssigned = editorCategories.some(
+                          item =>
+                            item.editor_id === person.id &&
+                            item.category === category
+                        );
+
+                        return (
+                          <label key={category}>
+                            <input
+                              type="checkbox"
+                              checked={isAssigned}
+                              onChange={() =>
+                                toggleEditorCategory(person.id, category, isAssigned)
+                              }
+                              disabled={!person.is_approved}
+                            />
+                            {category}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
 
                 <span className="status">
                   {person.is_approved ? "Approved" : "Pending"}
@@ -776,6 +936,16 @@ function App() {
                     Approve Editor
                   </button>
                 )}
+                  <button
+                    className="button light"
+                    onClick={() => {
+                      if (window.confirm("Are you sure you want to demote this editor to Reporter?")) {
+                        demoteEditor(person);
+                      }
+                    }}
+                  >
+                    Demote to Reporter
+                  </button>
               </div>
             </div>
           ))
