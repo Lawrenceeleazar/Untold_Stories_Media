@@ -653,15 +653,15 @@ function App() {
         )}
 
         <div className="dashboard-actions">
-          {(isSuperAdmin || !isEditor) && (
+          {user && ["reporter", "editor", "admin", "super_admin"].includes(profile?.role) && (
             <button className="button gold" onClick={() => go("submit")}>
               <Send size={16}/>
-              {isSuperAdmin ? "Write an Article" : "Submit a Story"}
+              {isSuperAdmin || isEditor ? "Write an Article" : "Submit a Story"}
             </button>
           )}
 
           <button className="button light" onClick={loadSubmissions}>
-              Refresh submissions
+            Refresh submissions
           </button>
         </div>
 
