@@ -65,6 +65,14 @@ function App() {
     }
   }, [user, profile]);
 
+  useEffect(() => {
+    if (user && profile?.role === "editor") {
+      loadEditorCategories();
+    } else if (!user) {
+      setEditorCategories([]);
+    }
+  }, [user, profile]);
+
   async function loadProfile() {
     const { data, error } = await supabase.from("profiles").select("*").eq("id", user.id).single();
     if (!error) setProfile(data);
@@ -109,16 +117,27 @@ function App() {
     }
   }
 
+  
   async function loadEditorCategories() {
-    if (!isSupabaseConfigured || profile?.role !== "super_admin") return;
+    if (!isSupabaseConfigured) return;
+
+    const role = profile?.role;
+
+    if (role !== "super_admin" && role !== "editor") return;
 
     setCategoriesLoading(true);
 
     try {
-      const { data, error } = await supabase
+      let query = supabase
         .from("editor_categories")
         .select("editor_id, category")
         .order("category");
+
+      if (role === "editor") {
+        query = query.eq("editor_id", user.id);
+      }
+
+      const { data, error } = await query;
 
       if (error) throw error;
 
@@ -129,6 +148,7 @@ function App() {
       setCategoriesLoading(false);
     }
   }
+
 
   async function changeUserApproval(person, approved) {
     if (person.role === "super_admin") return;
@@ -364,9 +384,18 @@ function App() {
   }
 
 
+  
   function startEditingArticle(article) {
-    if (!isSuperAdmin) {
-      setNotice("Only the Super Administrator can edit articles here.");
+    const canEdit =
+      isSuperAdmin ||
+      (isEditor && editorCategories.some(
+        item =>
+          item.editor_id === user.id &&
+          item.category === article.category
+      ));
+
+    if (!canEdit) {
+      setNotice("You are not permitted to edit this article.");
       return;
     }
 
@@ -383,10 +412,34 @@ function App() {
     go("submit");
   }
 
+
   async function updateArticle(e) {
     e.preventDefault();
 
-    if (!editingArticleId || !isSuperAdmin) return;
+    const originalArticle = submissions.find(
+      item => item.id === editingArticleId
+    );
+
+    const hasCategoryAccess = category =>
+      editorCategories.some(
+        item =>
+          item.editor_id === user.id &&
+          item.category === category
+      );
+
+    const canEdit =
+      isSuperAdmin ||
+      (
+        profile?.role === "editor" &&
+        originalArticle &&
+        hasCategoryAccess(originalArticle.category) &&
+        hasCategoryAccess(articleForm.category)
+      );
+
+    if (!editingArticleId || !canEdit) {
+      setNotice("You are not permitted to edit this article.");
+      return;
+    }
 
     if (!articleForm.title.trim() || !articleForm.body.trim()) {
     setNotice("Add an article title and full story.");
@@ -459,8 +512,29 @@ function App() {
   }
 
 
+  
   async function changeArticleStatus(id, status) {
-    if (!isSuperAdmin) return;
+    const article = submissions.find(item => item.id === id);
+
+    const hasCategoryAccess = category =>
+      editorCategories.some(
+        item =>
+          item.editor_id === user.id &&
+          item.category === category
+      );
+
+    const canManage =
+      isSuperAdmin ||
+      (
+        profile?.role === "editor" &&
+        article &&
+        hasCategoryAccess(article.category)
+      );
+
+    if (!canManage) {
+      setNotice("You are not permitted to change this article's status.");
+      return;
+    }
 
     const { error } = await supabase
       .from("articles")
@@ -468,7 +542,8 @@ function App() {
         status,
         published_at: status === "published"
           ? new Date().toISOString()
-          : null})
+          : null
+      })
       .eq("id", id);
 
     if (error) {
@@ -476,11 +551,14 @@ function App() {
       return;
     }
 
-    setNotice(`Article ${status === "published" ? "published" : "unpublished"} successfully.`);
+    setNotice(
+      `Article ${status === "published" ? "published" : "unpublished"} successfully.`
+    );
 
     await loadSubmissions();
     await loadPublicArticles();
   }
+
 
   async function deleteArticle(id) {
     if (!isSuperAdmin) return;
@@ -719,37 +797,49 @@ function App() {
                   </div>
                 )}
 
-                {isSuperAdmin && (
-                    <div className="review-actions">
+                {(
+                  isSuperAdmin ||
+                  (
+                    profile?.role === "editor" &&
+                    editorCategories.some(
+                      item =>
+                        item.editor_id === user.id &&
+                        item.category === a.category
+                    )
+                  )
+                ) && (
+                  <div className="review-actions">
+                    <button
+                      className="approve"
+                      onClick={() => startEditingArticle(a)}
+                    >
+                      Edit Article
+                    </button>
+
+                    {a.status === "published" ? (
+                      <button
+                        className="revise"
+                        onClick={() => changeArticleStatus(a.id, "draft")}
+                      >
+                        Unpublish
+                      </button>
+                    ) : (
                       <button
                         className="approve"
-                        onClick={() => startEditingArticle(a)}
+                        onClick={() => changeArticleStatus(a.id, "published")}
                       >
-                        Edit Article
+                        Publish
                       </button>
+                    )}
 
-                      {a.status === "published" ? (
-                        <button
-                          className="revise"
-                          onClick={() => changeArticleStatus(a.id, "draft")}
-                        >
-                          Unpublish
-                        </button>
-                      ) : (
-                        <button
-                          className="approve"
-                          onClick={() => changeArticleStatus(a.id, "published")}
-                        >
-                          Publish
-                        </button>
-                      )}
-
-                    <button
-                      className="reject"
-                      onClick={() => deleteArticle(a.id)}
-                    >
-                      Delete
-                    </button>
+                    {isSuperAdmin && (
+                      <button
+                        className="reject"
+                        onClick={() => deleteArticle(a.id)}
+                      >
+                        Delete
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -1178,7 +1268,17 @@ function App() {
                 value={articleForm.category}
                 onChange={e => setArticleForm({...articleForm, category:e.target.value})}
               >
-                {CATEGORIES.map(c => <option key={c}>{c}</option>)}
+                {(
+                  profile?.role === "editor"
+                    ? editorCategories
+                        .filter(item => item.editor_id === user.id)
+                        .map(item => item.category)
+                    : CATEGORIES
+                ).map(c => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
               </select>
             </label>
 
