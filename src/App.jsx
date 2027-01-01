@@ -784,7 +784,114 @@ function App() {
   </main>
 )}
 
-    
+
+{page === "oversight" && profile?.role === "super_admin" && (
+  <main className="dashboard-page">
+    <div className="dashboard-top">
+      <div>
+        <div className="eyebrow">SUPER ADMINISTRATION</div>
+        <h1>Editorial Oversight</h1>
+        <p>Monitor, review and manage all submitted and published stories.</p>
+      </div>
+
+      <button className="button light" onClick={() => go("dashboard")}>
+        Back to Dashboard
+      </button>
+    </div>
+
+    <div className="dashboard-actions">
+      <button className="button light" onClick={loadSubmissions}>
+        Refresh Editorial Queue
+      </button>
+    </div>
+
+    <div className="stats-row">
+      <div>
+        <span>{submissions.length}</span>
+        <small>Total submissions</small>
+      </div>
+
+      <div>
+        <span>
+          {submissions.filter(a => a.status === "submitted").length}
+        </span>
+        <small>Awaiting review</small>
+      </div>
+
+      <div>
+        <span>
+          {submissions.filter(a => a.status === "published").length}
+        </span>
+        <small>Published</small>
+      </div>
+    </div>
+
+    <div className="submission-list">
+      <h2>All Editorial Submissions</h2>
+
+      {submissions.length === 0 ? (
+        <div className="empty">
+          <Clock3 />
+          <p>No submissions found.</p>
+        </div>
+      ) : (
+        submissions.map(a => (
+          <div className="submission" key={a.id}>
+            <div>
+              <div className="category">{a.category}</div>
+              <h3>{a.title}</h3>
+              <p>{a.excerpt}</p>
+
+              <span className={`status ${a.status}`}>
+                {a.status.replaceAll("_", " ")}
+              </span>
+
+              {a.editor_note && (
+                <p className="editor-note">
+                  Editor's note: {a.editor_note}
+                </p>
+              )}
+            </div>
+
+            <div className="review-actions">
+              <button
+                className="approve"
+                onClick={() => startEditingArticle(a)}
+              >
+                Edit Article
+              </button>
+
+              {a.status === "published" ? (
+                <button
+                  className="revise"
+                  onClick={() => changeArticleStatus(a.id, "draft")}
+                >
+                  Unpublish
+                </button>
+              ) : (
+                <button
+                  className="approve"
+                  onClick={() => changeArticleStatus(a.id, "published")}
+                >
+                  Publish
+                </button>
+              )}
+
+              <button
+                className="reject"
+                onClick={() => deleteArticle(a.id)}
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        ))
+      )}
+    </div>
+  </main>
+)}
+
+
 {page === "submit" && (
   <main className="portal-page">
         <div className="auth-card wide">
